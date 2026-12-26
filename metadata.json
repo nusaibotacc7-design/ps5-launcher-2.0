@@ -1,0 +1,6 @@
+{
+  "name": "SwitchLauncher CI/CD Kit",
+  "description": "Estrutura completa de compilação automática via GitHub Actions para Nintendo Switch (devkitPro, libnx, SDL2) com geração de .nro e exefs.nsp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
