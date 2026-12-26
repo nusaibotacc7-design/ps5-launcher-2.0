@@ -1,4 +1,5 @@
 #include "sistema/switch_services.hpp"
+#include "core/memory_budget.hpp"
 #include "sistema/logger.hpp"
 
 #include <SDL2/SDL_image.h>
@@ -86,6 +87,10 @@ bool ensureLauncherDirectories(bool sdmcAvailable) {
     mkdir("sdmc:/switch/SwitchLauncher/cache/icons", 0777);
     mkdir("sdmc:/switch/SwitchLauncher/cache/logos", 0777);
     mkdir("sdmc:/switch/SwitchLauncher/cache/hero", 0777);
+    mkdir("sdmc:/switch/SwitchLauncher/custom", 0777);
+    mkdir("sdmc:/switch/SwitchLauncher/custom/icons", 0777);
+    mkdir("sdmc:/switch/SwitchLauncher/custom/logos", 0777);
+    mkdir("sdmc:/switch/SwitchLauncher/custom/hero", 0777);
     mkdir("sdmc:/switch/SwitchLauncher/audio", 0777);
     return true;
 }
@@ -222,8 +227,18 @@ void loadUserProfiles(AppContext& ctx) {
         ctx.profiles.push_back(std::move(entry));
     }
 
+    size_t avatarCount = 0;
+    size_t avatarBytes = 0;
+    for (const auto& p : ctx.profiles) {
+        if (p.avatar && p.avatarW > 0 && p.avatarH > 0) {
+            ++avatarCount;
+            avatarBytes += static_cast<size_t>(p.avatarW) * static_cast<size_t>(p.avatarH) * 4U;
+        }
+    }
+    MemoryBudget::instance().setSimpleUsage(CacheBucket::Avatars, avatarCount, avatarBytes);
+
     char msg[96]{};
-    std::snprintf(msg, sizeof(msg), "Perfis carregados: %zu", ctx.profiles.size());
+    std::snprintf(msg, sizeof(msg), "Perfis carregados: %zu (%zu avatares)", ctx.profiles.size(), avatarCount);
     logInfo("account", msg);
 }
 
@@ -236,6 +251,7 @@ void destroyUserProfiles(AppContext& ctx) {
     }
     ctx.profiles.clear();
     ctx.selectedProfileIndex = 0;
+    MemoryBudget::instance().setSimpleUsage(CacheBucket::Avatars, 0, 0);
 }
 
 void refreshOperationMode(AppContext& ctx) {

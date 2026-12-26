@@ -51,16 +51,22 @@ jobs:
           test -s SwitchLauncher.nro
           test -s atmosphere/contents/0100000000001000/exefs.nsp
 
-      - name: Enviar artefato SwitchLauncher.nro
-        uses: actions/upload-artifact@v4
-        with:
-          name: SwitchLauncher-nro
-          path: SwitchLauncher.nro
-          if-no-files-found: error
+      - name: Montar pacote unico SwitchLauncher-SD (.nro + HOME qlaunch)
+        run: |
+          rm -rf dist
+          mkdir -p dist/switch/SwitchLauncher/qlaunch
+          mkdir -p dist/atmosphere/contents/0100000000001000
+          cp SwitchLauncher.nro dist/switch/SwitchLauncher/SwitchLauncher.nro
+          cp atmosphere/contents/0100000000001000/exefs.nsp dist/switch/SwitchLauncher/qlaunch/exefs.nsp
+          cp atmosphere/contents/0100000000001000/exefs.nsp dist/atmosphere/contents/0100000000001000/exefs.nsp
+          test -s dist/switch/SwitchLauncher/SwitchLauncher.nro
+          test -s dist/switch/SwitchLauncher/qlaunch/exefs.nsp
+          test -s dist/atmosphere/contents/0100000000001000/exefs.nsp
+          find dist -type f -exec ls -lh {} +
 
-      - name: Enviar artefato exefs.nsp (qlaunch)
+      - name: Enviar pacote SwitchLauncher-SD.zip
         uses: actions/upload-artifact@v4
         with:
-          name: SwitchLauncher-qlaunch-0100000000001000
-          path: atmosphere/contents/0100000000001000/exefs.nsp
+          name: SwitchLauncher-SD
+          path: dist/
           if-no-files-found: error

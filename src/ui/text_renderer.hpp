@@ -9,6 +9,10 @@ namespace sl {
 bool initSharedFonts(AppContext& ctx);
 void destroySharedFonts(AppContext& ctx);
 
+// Libera ou reduz o cache LRU de texturas de texto (chamado ao fechar telas ou em falta de RAM)
+void clearTextCache();
+void trimTextCache(size_t targetBytes);
+
 void drawText(
     SDL_Renderer* renderer,
     TTF_Font* font,
