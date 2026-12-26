@@ -25,19 +25,37 @@ jobs:
       - name: Garantir safe.directory no Git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Instalar e verificar dependências (dkp-pacman)
+      - name: Verificar dependências pré-instaladas (sem -Syu desnecessário)
         run: |
-          dkp-pacman -Syu --noconfirm
-          dkp-pacman -S --noconfirm --needed \
-            switch-dev \
-            switch-tools \
-            switch-pkg-config \
-            switch-sdl2 \
-            switch-sdl2_image \
-            switch-sdl2_ttf \
-            switch-sdl2_mixer \
-            switch-curl \
+          REQUIRED_PKGS=(
+            switch-tools
+            switch-pkg-config
+            switch-sdl2
+            switch-sdl2_image
+            switch-sdl2_ttf
+            switch-sdl2_mixer
+            switch-curl
             switch-jansson
+          )
+          MISSING=()
+          if ! dkp-pacman -Qg switch-dev >/dev/null 2>&1 && [ ! -f "$DEVKITPRO/libnx/switch_rules" ]; then
+            MISSING+=(switch-dev)
+          fi
+          for pkg in "${REQUIRED_PKGS[@]}"; do
+            if ! dkp-pacman -Q "$pkg" >/dev/null 2>&1; then
+              MISSING+=("$pkg")
+            fi
+          done
+          if [ "${#MISSING[@]}" -eq 0 ]; then
+            echo "Todas as dependencias ja estao instaladas na imagem devkitpro/devkita64:latest (0 downloads)."
+          else
+            echo "Pacotes ausentes detectados: ${MISSING[*]}"
+            if ! dkp-pacman -Sy --noconfirm; then
+              echo "::error::pkg.devkitpro.org retornou erro (provavel bloqueio HTTP 403 da Cloudflare para IP do GitHub Actions). Tente reexecutar o job mais tarde ou verifique os pacotes da imagem."
+              exit 1
+            fi
+            dkp-pacman -S --noconfirm --needed "${MISSING[@]}"
+          fi
 
       - name: Compilar SwitchLauncher.nro e exefs.nsp
         run: |
