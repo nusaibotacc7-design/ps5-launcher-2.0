@@ -48,6 +48,7 @@ void updateAndRenderLockScreen(AppContext& ctx, u64 kDown) {
     }
 
     drawVerticalGradient(ctx.renderer, 0, 0, ctx.logicalW, ctx.logicalH, theme.bgTop, theme.bgBottom);
+    drawAmbientWaveRibbon(ctx.renderer, ctx.logicalW, ctx.logicalH, static_cast<float>(nowTicks) * 0.001f, theme.accent);
 
     // Painel central limpo estilo Switch
     const int cw = ctx.docked ? 620 : 500;

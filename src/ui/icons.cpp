@@ -118,6 +118,37 @@ void drawUiIcon(SDL_Renderer* renderer, UiIcon icon, int cx, int cy, int size, S
             drawCircleOutline(renderer, cx, cy, std::max(3, size / 4), color);
             break;
         }
+        case UiIcon::Home: {
+            const int roofY = cy - half + 3;
+            const int wallY = cy - 1;
+            const int wallW = std::max(8, size - 10);
+            SDL_RenderDrawLine(renderer, cx, roofY, cx - half + 2, wallY);
+            SDL_RenderDrawLine(renderer, cx, roofY, cx + half - 2, wallY);
+            SDL_RenderDrawLine(renderer, cx, roofY + 1, cx - half + 2, wallY + 1);
+            SDL_RenderDrawLine(renderer, cx, roofY + 1, cx + half - 2, wallY + 1);
+            SDL_Rect body{cx - wallW / 2, wallY, wallW, half - 1};
+            SDL_RenderDrawRect(renderer, &body);
+            SDL_Rect door{cx - 3, cy + 2, 6, half - 3};
+            SDL_RenderFillRect(renderer, &door);
+            break;
+        }
+        case UiIcon::Profile: {
+            const int headR = std::max(3, size / 5);
+            drawCircleOutline(renderer, cx, cy - half / 3, headR, color);
+            const int shW = std::max(8, size - 6);
+            SDL_Rect shoulders{cx - shW / 2, cy + 2, shW, std::max(5, half - 2)};
+            drawRoundedRectOutline(renderer, shoulders, shoulders.h / 2, 2, color);
+            break;
+        }
+        case UiIcon::Music: {
+            SDL_RenderDrawLine(renderer, cx - 3, cy - half + 4, cx + half - 4, cy - half + 2);
+            SDL_RenderDrawLine(renderer, cx - 3, cy - half + 5, cx + half - 4, cy - half + 3);
+            SDL_RenderDrawLine(renderer, cx - 3, cy - half + 4, cx - 3, cy + half - 5);
+            SDL_RenderDrawLine(renderer, cx + half - 4, cy - half + 2, cx + half - 4, cy + half - 7);
+            drawCircleOutline(renderer, cx - 6, cy + half - 5, 3, color);
+            drawCircleOutline(renderer, cx + half - 7, cy + half - 7, 3, color);
+            break;
+        }
     }
 }
 

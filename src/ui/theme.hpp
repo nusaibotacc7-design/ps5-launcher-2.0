@@ -31,12 +31,21 @@ void drawVerticalGradient(
     SDL_Color bottom
 );
 
-// Sobreposição escura sobre o Hero dinâmico (base e lateral esquerda)
+// Sobreposição escura sobre o Hero dinâmico (topo, base e lateral esquerda)
 void drawHeroScrim(SDL_Renderer* renderer, int w, int h, const ThemePalette& theme);
 
-// Retângulos arredondados minimalistas (desenhados por código, zero bitmaps externos)
+// Faixas luminosas fluidas no fundo (estilo vidro/safira suave, zero bitmaps externos)
+void drawAmbientWaveRibbon(SDL_Renderer* renderer, int w, int h, float phaseSec, SDL_Color waveColor);
+
+// Primitivas circulares e arredondadas minimalistas (desenhadas por código)
+void drawCircleFilled(SDL_Renderer* renderer, int cx, int cy, int radius, SDL_Color color);
+void drawCircleOutline(SDL_Renderer* renderer, int cx, int cy, int radius, int thickness, SDL_Color color);
 void drawRoundedRectFilled(SDL_Renderer* renderer, SDL_Rect rect, int radius, SDL_Color color);
 void drawRoundedRectOutline(SDL_Renderer* renderer, SDL_Rect rect, int radius, int thickness, SDL_Color color);
 void drawAmbientGlowRect(SDL_Renderer* renderer, SDL_Rect rect, int radius, SDL_Color glowColor);
+
+// Anel luminoso branco de foco e cartão em vidro fosco translúcido
+void drawWhiteFocusRing(SDL_Renderer* renderer, SDL_Rect rect, int radius, SDL_Color haloColor);
+void drawGlassCard(SDL_Renderer* renderer, SDL_Rect rect, int radius, bool focused, const ThemePalette& theme);
 
 } // namespace sl

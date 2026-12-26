@@ -9,16 +9,16 @@ namespace {
 
 const ThemePalette kThemes[4] = {
     {
-        "Meia-noite Cristal",
-        SDL_Color{10, 18, 34, 255},
-        SDL_Color{5, 8, 16, 255},
-        SDL_Color{18, 28, 46, 210},
-        SDL_Color{34, 52, 82, 235},
-        SDL_Color{96, 130, 184, 150},
-        SDL_Color{82, 168, 255, 255},
-        SDL_Color{64, 148, 255, 90},
-        SDL_Color{242, 246, 252, 255},
-        SDL_Color{154, 170, 196, 255},
+        "Safira Glass",
+        SDL_Color{10, 14, 30, 255},
+        SDL_Color{5, 7, 15, 255},
+        SDL_Color{22, 27, 42, 200},
+        SDL_Color{38, 48, 76, 224},
+        SDL_Color{255, 255, 255, 48},
+        SDL_Color{92, 138, 255, 255},
+        SDL_Color{110, 150, 255, 96},
+        SDL_Color{246, 248, 252, 255},
+        SDL_Color{164, 174, 196, 255},
     },
     {
         "Grafite Minimal",
@@ -102,28 +102,117 @@ void drawHeroScrim(SDL_Renderer* renderer, int w, int h, const ThemePalette& the
     if (!renderer) return;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
-    // Degradê vertical para destacar logo, título e botões na metade inferior
+    // Vinheta superior sutil para manter abas, ícones e relógio sempre nítidos
     drawVerticalGradient(
         renderer,
         0,
         0,
         w,
-        h,
-        SDL_Color{theme.bgTop.r, theme.bgTop.g, theme.bgTop.b, 130},
-        SDL_Color{theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, 242}
+        (h * 26) / 100,
+        SDL_Color{theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, 175},
+        SDL_Color{theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, 0}
     );
 
-    // Brilho lateral esquerdo escuro para leitura nítida da logo e ação "Jogar"
+    // Degradê inferior profundo para destacar logo, título e botão "Jogar"
+    const int botStart = (h * 34) / 100;
+    drawVerticalGradient(
+        renderer,
+        0,
+        botStart,
+        w,
+        h - botStart,
+        SDL_Color{theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, 18},
+        SDL_Color{theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, 245}
+    );
+
+    // Sombra lateral esquerda suave para contraste da tipografia principal
     constexpr int kCols = 24;
-    const int fadeW = (w * 58) / 100;
+    const int fadeW = (w * 56) / 100;
     for (int i = 0; i < kCols; ++i) {
         const float t = static_cast<float>(i) / static_cast<float>(kCols - 1);
-        const Uint8 alpha = static_cast<Uint8>(165.0f * (1.0f - t) * (1.0f - t));
+        const Uint8 alpha = static_cast<Uint8>(178.0f * (1.0f - t) * (1.0f - t));
         const int x0 = (i * fadeW) / kCols;
         const int x1 = ((i + 1) * fadeW) / kCols;
         SDL_Rect col{x0, 0, std::max(1, x1 - x0), h};
         SDL_SetRenderDrawColor(renderer, theme.bgBottom.r, theme.bgBottom.g, theme.bgBottom.b, alpha);
         SDL_RenderFillRect(renderer, &col);
+    }
+}
+
+void drawAmbientWaveRibbon(SDL_Renderer* renderer, int w, int h, float phaseSec, SDL_Color waveColor) {
+    if (!renderer || w <= 0 || h <= 0) return;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+
+    // Halo difuso azul/safira no quadrante superior central
+    const int glowBandH = h / 2;
+    drawVerticalGradient(
+        renderer,
+        0,
+        0,
+        w,
+        glowBandH,
+        SDL_Color{waveColor.r, waveColor.g, waveColor.b, 38},
+        SDL_Color{waveColor.r, waveColor.g, waveColor.b, 0}
+    );
+
+    // Duas faixas onduladas sutis desenhadas por colunas leves (60 FPS no Switch)
+    constexpr int kSteps = 44;
+    const int stepW = std::max(1, (w + kSteps - 1) / kSteps);
+    for (int i = 0; i < kSteps; ++i) {
+        const float nx = static_cast<float>(i) / static_cast<float>(kSteps - 1);
+        const float env = std::sin(nx * 3.1415926f);
+
+        const float y1 = h * 0.56f + std::sin(nx * 4.4f + phaseSec * 0.55f) * (h * 0.085f);
+        const float thick1 = (h * 0.14f) * (0.45f + 0.55f * env);
+        const Uint8 a1 = static_cast<Uint8>(std::clamp(22.0f + 36.0f * env, 0.0f, 80.0f));
+        SDL_SetRenderDrawColor(renderer, waveColor.r, waveColor.g, waveColor.b, a1);
+        SDL_Rect r1{i * stepW, static_cast<int>(y1 - thick1 * 0.5f), stepW + 1, static_cast<int>(thick1)};
+        SDL_RenderFillRect(renderer, &r1);
+
+        // Crista luminosa fina e elegante
+        const float y2 = h * 0.62f + std::sin(nx * 5.2f - phaseSec * 0.42f + 1.4f) * (h * 0.065f);
+        const Uint8 a2 = static_cast<Uint8>(std::clamp(16.0f + 44.0f * env, 0.0f, 95.0f));
+        SDL_SetRenderDrawColor(renderer, 212, 224, 255, a2);
+        SDL_Rect r2{i * stepW, static_cast<int>(y2), stepW + 1, 3};
+        SDL_RenderFillRect(renderer, &r2);
+
+        const Uint8 a3 = static_cast<Uint8>(std::clamp(8.0f + 22.0f * env, 0.0f, 60.0f));
+        SDL_SetRenderDrawColor(renderer, waveColor.r, waveColor.g, waveColor.b, a3);
+        SDL_Rect r3{i * stepW, static_cast<int>(y2 - 14), stepW + 1, 30};
+        SDL_RenderFillRect(renderer, &r3);
+    }
+}
+
+void drawCircleFilled(SDL_Renderer* renderer, int cx, int cy, int radius, SDL_Color color) {
+    if (!renderer || radius <= 0) return;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    for (int dy = -radius; dy <= radius; ++dy) {
+        const int dx = static_cast<int>(std::floor(std::sqrt(std::max(0.0f, static_cast<float>(radius * radius - dy * dy)))));
+        SDL_Rect row{cx - dx, cy + dy, dx * 2 + 1, 1};
+        SDL_RenderFillRect(renderer, &row);
+    }
+}
+
+void drawCircleOutline(SDL_Renderer* renderer, int cx, int cy, int radius, int thickness, SDL_Color color) {
+    if (!renderer || radius <= 0 || thickness <= 0) return;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    constexpr int kSteps = 44;
+    for (int t = 0; t < thickness; ++t) {
+        const int r = radius - t;
+        if (r <= 0) break;
+        for (int i = 0; i < kSteps; ++i) {
+            const double a0 = (6.2831853 * i) / kSteps;
+            const double a1 = (6.2831853 * (i + 1)) / kSteps;
+            SDL_RenderDrawLine(
+                renderer,
+                cx + static_cast<int>(std::round(std::cos(a0) * r)),
+                cy + static_cast<int>(std::round(std::sin(a0) * r)),
+                cx + static_cast<int>(std::round(std::cos(a1) * r)),
+                cy + static_cast<int>(std::round(std::sin(a1) * r))
+            );
+        }
     }
 }
 
@@ -201,6 +290,30 @@ void drawAmbientGlowRect(SDL_Renderer* renderer, SDL_Rect rect, int radius, SDL_
             2,
             SDL_Color{glowColor.r, glowColor.g, glowColor.b, a}
         );
+    }
+}
+
+void drawWhiteFocusRing(SDL_Renderer* renderer, SDL_Rect rect, int radius, SDL_Color haloColor) {
+    if (!renderer) return;
+    // Halo difuso azul/branco sutil + borda externa branca nítida (foco elegante e imediato)
+    drawAmbientGlowRect(renderer, rect, radius, haloColor);
+    SDL_Rect outer{rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6};
+    drawRoundedRectOutline(renderer, outer, radius + 3, 2, SDL_Color{255, 255, 255, 242});
+    SDL_Rect inner{rect.x - 1, rect.y - 1, rect.w + 2, rect.h + 2};
+    drawRoundedRectOutline(renderer, inner, radius + 1, 1, SDL_Color{225, 236, 255, 160});
+}
+
+void drawGlassCard(SDL_Renderer* renderer, SDL_Rect rect, int radius, bool focused, const ThemePalette& theme) {
+    if (!renderer) return;
+    if (focused) {
+        drawWhiteFocusRing(renderer, rect, radius, theme.accentGlow);
+    }
+    const SDL_Color fill = focused
+        ? SDL_Color{theme.surfaceActive.r, theme.surfaceActive.g, theme.surfaceActive.b, 224}
+        : SDL_Color{theme.surface.r, theme.surface.g, theme.surface.b, 192};
+    drawRoundedRectFilled(renderer, rect, radius, fill);
+    if (!focused) {
+        drawRoundedRectOutline(renderer, rect, radius, 1, SDL_Color{255, 255, 255, 42});
     }
 }
 

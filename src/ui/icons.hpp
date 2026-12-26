@@ -14,7 +14,10 @@ enum class UiIcon {
     Album,
     Memory,
     Artwork,
-    Audio
+    Audio,
+    Home,
+    Profile,
+    Music
 };
 
 // Ícones minimalistas desenhados por código (zero dependência de arquivos externos)
