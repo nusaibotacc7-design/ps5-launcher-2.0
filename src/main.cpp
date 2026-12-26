@@ -1,59 +1,133 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include <SDL2/SDL_ttf.h>
 #include <switch.h>
 
-constexpr int SCREEN_WIDTH = 1280;
-constexpr int SCREEN_HEIGHT = 720;
+#include "core/app_state.hpp"
+#include "sistema/logger.hpp"
+#include "sistema/switch_services.hpp"
+#include "sistema/title_scanner.hpp"
+#include "ui/screen_home.hpp"
+#include "ui/screen_intro.hpp"
+#include "ui/screen_profile.hpp"
+#include "ui/text_renderer.hpp"
 
 int main(int argc, char* argv[]) {
+    (void)argc;
+    (void)argv;
+
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     PadState pad;
     padInitializeDefault(&pad);
 
+    sl::AppContext ctx{};
+    sl::initSwitchServices(ctx);
+
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        sl::logError("sdl", std::string("SDL_Init falhou: ") + SDL_GetError());
+        sl::shutdownSwitchServices(ctx);
         return 1;
     }
 
-    SDL_Window* window = SDL_CreateWindow(
+    const int imgFlags = IMG_INIT_JPG | IMG_INIT_PNG;
+    if ((IMG_Init(imgFlags) & imgFlags) != imgFlags) {
+        sl::logWarn("sdl", std::string("IMG_Init parcial: ") + IMG_GetError());
+    }
+
+    if (TTF_Init() < 0) {
+        sl::logError("sdl", std::string("TTF_Init falhou: ") + TTF_GetError());
+    }
+
+    const int initW = ctx.docked ? 1920 : 1280;
+    const int initH = ctx.docked ? 1080 : 720;
+
+    ctx.window = SDL_CreateWindow(
         "SwitchLauncher",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        SCREEN_WIDTH,
-        SCREEN_HEIGHT,
+        initW,
+        initH,
         SDL_WINDOW_SHOWN
     );
-    if (!window) {
+    if (!ctx.window) {
+        sl::logError("sdl", std::string("SDL_CreateWindow falhou: ") + SDL_GetError());
+        TTF_Quit();
+        IMG_Quit();
         SDL_Quit();
+        sl::shutdownSwitchServices(ctx);
         return 1;
     }
 
-    SDL_Renderer* renderer = SDL_CreateRenderer(
-        window,
+    ctx.renderer = SDL_CreateRenderer(
+        ctx.window,
         -1,
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
     );
-    if (!renderer) {
-        SDL_DestroyWindow(window);
+    if (!ctx.renderer) {
+        sl::logError("sdl", std::string("SDL_CreateRenderer falhou: ") + SDL_GetError());
+        SDL_DestroyWindow(ctx.window);
+        TTF_Quit();
+        IMG_Quit();
         SDL_Quit();
+        sl::shutdownSwitchServices(ctx);
         return 1;
     }
 
-    bool running = true;
-    while (appletMainLoop() && running) {
+    SDL_RenderSetLogicalSize(ctx.renderer, ctx.logicalW, ctx.logicalH);
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+
+    sl::initSharedFonts(ctx);
+    sl::loadUserProfiles(ctx);
+    sl::scanAllEntries(ctx);
+
+    ctx.currentScreen = sl::ScreenId::Intro;
+    ctx.running = true;
+
+    while (appletMainLoop() && ctx.running) {
         padUpdate(&pad);
         const u64 kDown = padGetButtonsDown(&pad);
 
+        // Permite encerrar com (+) em qualquer tela durante a etapa de validação
         if (kDown & HidNpadButton_Plus) {
-            running = false;
+            sl::logInfo("app", "Botao (+) pressionado; encerrando");
+            ctx.running = false;
+            break;
         }
 
-        // Fundo azul escuro (1280x720)
-        SDL_SetRenderDrawColor(renderer, 14, 34, 72, 255);
-        SDL_RenderClear(renderer);
-        SDL_RenderPresent(renderer);
+        // Atualiza escala automaticamente se o console entrar ou sair do dock
+        sl::refreshOperationMode(ctx);
+
+        switch (ctx.currentScreen) {
+            case sl::ScreenId::Intro:
+                sl::updateAndRenderIntro(ctx, kDown);
+                break;
+            case sl::ScreenId::ProfileSelect:
+                sl::updateAndRenderProfileSelect(ctx, kDown);
+                break;
+            case sl::ScreenId::Home:
+                sl::updateAndRenderHome(ctx, kDown);
+                break;
+            case sl::ScreenId::Exit:
+                ctx.running = false;
+                break;
+        }
+
+        SDL_RenderPresent(ctx.renderer);
     }
 
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    // Encerramento em ordem inversa para evitar vazamentos de memória
+    sl::destroyUserProfiles(ctx);
+    sl::destroySharedFonts(ctx);
+
+    SDL_DestroyRenderer(ctx.renderer);
+    ctx.renderer = nullptr;
+    SDL_DestroyWindow(ctx.window);
+    ctx.window = nullptr;
+
+    TTF_Quit();
+    IMG_Quit();
     SDL_Quit();
+
+    sl::shutdownSwitchServices(ctx);
     return 0;
 }
