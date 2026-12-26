@@ -1,0 +1,10 @@
+{
+  "name": "switchlauncher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Projeto nativo C++17 para Nintendo Switch (devkitPro / libnx / SDL2). Scripts mínimos apenas para o preview do AI Studio.",
+  "scripts": {
+    "dev": "node -e \"const http=require('http'),fs=require('fs');const esc=s=>s.replace(/[&<>\\\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\\\"':'&quot;',\\\"'\\\":'&#39;'}[c]));const list=()=>{const out=[];const w=(d)=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(e.name==='.git'||e.name==='node_modules'||e.name==='build'||e.name==='atmosphere')continue;const p=d==='.'?e.name:d+'/'+e.name;e.isDirectory()?w(p):out.push(p);}};w('.');return out.sort();};http.createServer((_,res)=>{const rows=list().map(f=>'<li>'+esc(f)+'</li>').join('');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><html lang=pt-BR><head><meta charset=utf-8><title>SwitchLauncher</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e2248;color:#eaf0fa;font-family:system-ui,sans-serif}main{max-width:560px;padding:32px}h1{margin:0 0 8px;font-size:22px}p{margin:0 0 20px;color:#b8c7e0;line-height:1.5;font-size:14px}ul{margin:0;padding:16px 20px 16px 36px;background:#0a1936;border:1px solid #244070;border-radius:8px;font-family:monospace;font-size:13px;line-height:1.8}</style></head><body><main><h1>SwitchLauncher (Nintendo Switch C++17)</h1><p>Este projeto é nativo em C++17 com libnx e SDL2 e é compilado no GitHub Actions usando <code>devkitpro/devkita64:latest</code>.</p><ul>'+rows+'</ul></main></body></html>');}).listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Preview ready on port '+(Number(process.env.PORT)||3000)));\"",
+    "build": "echo \"Build nativo via GitHub Actions (devkitpro/devkita64:latest)\""
+  }
+}
