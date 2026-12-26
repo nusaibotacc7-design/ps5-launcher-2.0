@@ -1,0 +1,66 @@
+name: Build SwitchLauncher
+
+on:
+  push:
+    branches: [ main, principal ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compilar SwitchLauncher (.nro e exefs.nsp)
+    runs-on: ubuntu-latest
+
+    container:
+      image: devkitpro/devkita64:latest
+
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITA64: /opt/devkitpro/devkitA64
+      PATH: /opt/devkitpro/devkitA64/bin:/opt/devkitpro/tools/bin:/opt/devkitpro/portlibs/switch/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: Garantir safe.directory no Git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Instalar e verificar dependências (dkp-pacman)
+        run: |
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm --needed \
+            switch-dev \
+            switch-tools \
+            switch-pkg-config \
+            switch-sdl2 \
+            switch-sdl2_image \
+            switch-sdl2_ttf \
+            switch-sdl2_mixer \
+            switch-curl \
+            switch-jansson
+
+      - name: Compilar SwitchLauncher.nro e exefs.nsp
+        run: |
+          make clean
+          make -j"$(nproc)" all
+
+      - name: Validar arquivos gerados
+        run: |
+          ls -lh SwitchLauncher.nro
+          ls -lh atmosphere/contents/0100000000001000/exefs.nsp
+          test -s SwitchLauncher.nro
+          test -s atmosphere/contents/0100000000001000/exefs.nsp
+
+      - name: Enviar artefato SwitchLauncher.nro
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwitchLauncher-nro
+          path: SwitchLauncher.nro
+          if-no-files-found: error
+
+      - name: Enviar artefato exefs.nsp (qlaunch)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwitchLauncher-qlaunch-0100000000001000
+          path: atmosphere/contents/0100000000001000/exefs.nsp
+          if-no-files-found: error
