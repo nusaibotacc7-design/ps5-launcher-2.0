@@ -164,7 +164,7 @@ void updateAndRenderControlCenter(AppContext& ctx, u64 kDown) {
         "Temas e audio",
         "Diagnostico de memoria",
         "Ajustes e modo HOME",
-        envIsHomebrew() ? "Sair para hbmenu" : "Encerrar launcher"
+        !envIsNso() ? "Sair para hbmenu" : "Encerrar launcher"
     };
 
     const UiIcon icons[kItemCount] = {

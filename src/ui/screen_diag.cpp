@@ -66,7 +66,7 @@ void updateAndRenderDiag(AppContext& ctx, u64 kDown) {
     drawText(
         ctx.renderer,
         ctx.fontSmall,
-        envIsHomebrew() ? "Modo: Homebrew (.nro)" : "Modo: Menu HOME (qlaunch)",
+        !envIsNso() ? "Modo: Homebrew (.nro)" : "Modo: Menu HOME (qlaunch)",
         ctx.logicalW - marginX - 250,
         ctx.docked ? 40 : 32,
         SDL_Color{150, 166, 192, 255}

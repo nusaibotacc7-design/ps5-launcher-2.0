@@ -35,9 +35,15 @@ bool launchHomebrewNro(AppContext& ctx, const GameEntry& entry, std::string& out
         return false;
     }
 
-    if (!envIsHomebrew()) {
+    if (envIsNso()) {
         logWarn("launch", "Tentativa de executar .nro direto em modo qlaunch: " + entry.path);
         outError = "Em modo HOME (qlaunch), abra homebrews pelo hbmenu ou forwarder.";
+        return false;
+    }
+
+    if (!envHasNextLoad()) {
+        logWarn("launch", "Ambiente sem suporte a envSetNextLoad para: " + entry.path);
+        outError = "Este ambiente homebrew nao suporta abrir outro .nro diretamente.";
         return false;
     }
 

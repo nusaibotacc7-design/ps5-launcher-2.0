@@ -96,8 +96,8 @@ bool ensureLauncherDirectories(bool sdmcAvailable) {
 }
 
 void initSwitchServices(AppContext& ctx) {
-    // Em modo homebrew (.nro) o libnx já monta sdmc:; em qlaunch é necessário montar explicitamente
-    if (envIsHomebrew()) {
+    // Em modo homebrew (.nro) o libnx já monta sdmc:; em qlaunch (NSO) é necessário montar explicitamente
+    if (!envIsNso()) {
         ctx.sdmcMounted = true;
     } else {
         int res = fsdevMountSdmc();
@@ -106,7 +106,7 @@ void initSwitchServices(AppContext& ctx) {
 
     ensureLauncherDirectories(ctx.sdmcMounted);
     loggerInit(ctx.sdmcMounted);
-    logInfo("sistema", envIsHomebrew() ? "Executando em modo Homebrew (.nro)" : "Executando em modo Menu HOME (qlaunch)");
+    logInfo("sistema", !envIsNso() ? "Executando em modo Homebrew (.nro)" : "Executando em modo Menu HOME (qlaunch)");
 
     Result rc = plInitialize(PlServiceType_User);
     if (R_SUCCEEDED(rc)) {
@@ -179,7 +179,7 @@ void shutdownSwitchServices(AppContext& ctx) {
 
     loggerShutdown();
 
-    if (!envIsHomebrew() && ctx.sdmcMounted) {
+    if (envIsNso() && ctx.sdmcMounted) {
         fsdevUnmountDevice("sdmc");
         ctx.sdmcMounted = false;
     }
