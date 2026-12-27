@@ -26,35 +26,32 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Verificar dependências pré-instaladas (sem -Syu desnecessário)
+        shell: sh
         run: |
-          REQUIRED_PKGS=(
-            switch-tools
-            switch-pkg-config
-            switch-sdl2
-            switch-sdl2_image
-            switch-sdl2_ttf
-            switch-sdl2_mixer
-            switch-curl
-            switch-jansson
-          )
-          MISSING=()
+          REQUIRED_PKGS="switch-tools switch-pkg-config switch-sdl2 switch-sdl2_image switch-sdl2_ttf switch-sdl2_mixer switch-curl switch-jansson"
+          MISSING=""
           if ! dkp-pacman -Qg switch-dev >/dev/null 2>&1 && [ ! -f "$DEVKITPRO/libnx/switch_rules" ]; then
-            MISSING+=(switch-dev)
+            MISSING="switch-dev"
           fi
-          for pkg in "${REQUIRED_PKGS[@]}"; do
+          for pkg in $REQUIRED_PKGS; do
             if ! dkp-pacman -Q "$pkg" >/dev/null 2>&1; then
-              MISSING+=("$pkg")
+              if [ -z "$MISSING" ]; then
+                MISSING="$pkg"
+              else
+                MISSING="$MISSING $pkg"
+              fi
             fi
           done
-          if [ "${#MISSING[@]}" -eq 0 ]; then
+          if [ -z "$MISSING" ]; then
             echo "Todas as dependencias ja estao instaladas na imagem devkitpro/devkita64:latest (0 downloads)."
           else
-            echo "Pacotes ausentes detectados: ${MISSING[*]}"
+            echo "Pacotes ausentes detectados: $MISSING"
             if ! dkp-pacman -Sy --noconfirm; then
               echo "::error::pkg.devkitpro.org retornou erro (provavel bloqueio HTTP 403 da Cloudflare para IP do GitHub Actions). Tente reexecutar o job mais tarde ou verifique os pacotes da imagem."
               exit 1
             fi
-            dkp-pacman -S --noconfirm --needed "${MISSING[@]}"
+            # shellcheck disable=SC2086
+            dkp-pacman -S --noconfirm --needed $MISSING
           fi
 
       - name: Compilar SwitchLauncher.nro e exefs.nsp
