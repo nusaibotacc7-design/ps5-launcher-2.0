@@ -70,7 +70,7 @@ void loggerInit(bool sdmcAvailable) {
     rotateIfNeededLocked();
     g_enabled = true;
 
-    char ts[32]{};
+    char ts[80]{};
     formatTimestamp(ts, sizeof(ts));
     if (FILE* f = std::fopen(kLogPath, "a")) {
         std::fprintf(f, "\n[%s] [INFO] [logger] Sessao SwitchLauncher iniciada\n", ts);
@@ -81,7 +81,7 @@ void loggerInit(bool sdmcAvailable) {
 void loggerShutdown() {
     std::lock_guard<std::mutex> lock(g_logMutex);
     if (g_enabled) {
-        char ts[32]{};
+        char ts[80]{};
         formatTimestamp(ts, sizeof(ts));
         if (FILE* f = std::fopen(kLogPath, "a")) {
             std::fprintf(f, "[%s] [INFO] [logger] Sessao encerrada\n", ts);
@@ -99,7 +99,7 @@ void logMessage(LogLevel level, const char* tag, const std::string& message) {
 
     rotateIfNeededLocked();
 
-    char ts[32]{};
+    char ts[80]{};
     formatTimestamp(ts, sizeof(ts));
 
     if (FILE* f = std::fopen(kLogPath, "a")) {
